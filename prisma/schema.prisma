@@ -57,6 +57,7 @@ model Position {
   active              Boolean @default(true)
 
   gamePositions GamePosition[]
+  preferences   AvailabilityPosition[]
 }
 
 model Location {
@@ -148,11 +149,24 @@ model Availability {
   userId    Int
   available Boolean
 
-  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game      Game                   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  positions AvailabilityPosition[]
 
   @@unique([gameId, userId])
   @@index([userId])
+}
+
+model AvailabilityPosition {
+  id             Int @id @default(autoincrement())
+  availabilityId Int
+  positionId     Int
+
+  availability Availability @relation(fields: [availabilityId], references: [id], onDelete: Cascade)
+  position     Position     @relation(fields: [positionId], references: [id], onDelete: Cascade)
+
+  @@unique([availabilityId, positionId])
+  @@index([positionId])
 }
 
 model Notification {
