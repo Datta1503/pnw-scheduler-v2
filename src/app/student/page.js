@@ -21,6 +21,12 @@ const TILES = [
     blurb: "Review or change what you told the office you can work.",
     icon: "M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H5V10h14v10M5 8V6h14v2H5Z",
   },
+  {
+    href: "/student/calendar",
+    title: "Calendar",
+    blurb: "Month view of every game, colored by sport.",
+    icon: "M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8m.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7Z",
+  },
 ];
 
 export default async function StudentHome() {

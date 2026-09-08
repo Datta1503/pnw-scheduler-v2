@@ -360,12 +360,21 @@ export default function StudentGames() {
                           })}
                         </div>
 
-                        <p className="mt-3 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs leading-relaxed text-neutral-600">
-                          Signing up does not guarantee you a position. The
-                          office assigns based on how many people are needed. If
-                          you are not assigned this time, look out for future
-                          games.
-                        </p>
+                        <div className="mt-3 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5">
+                          <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            className="mt-0.5 h-4 w-4 shrink-0 fill-amber-600"
+                          >
+                            <path d="M12 2 1 21h22L12 2m0 4.5L19.5 19h-15L12 6.5M11 10v4h2v-4h-2m0 6v2h2v-2h-2Z" />
+                          </svg>
+                          <p className="text-xs leading-relaxed text-amber-900">
+                            Signing up does not guarantee you a position. The
+                            office assigns based on how many people are needed.
+                            If you are not assigned this time, look out for
+                            future games.
+                          </p>
+                        </div>
 
                         <button
                           type="button"

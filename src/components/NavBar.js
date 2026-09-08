@@ -23,6 +23,7 @@ const LINKS = {
     { href: "/student/games", label: "All Games" },
     { href: "/student/assigned", label: "Assigned" },
     { href: "/student/availability", label: "My Availability" },
+    { href: "/student/calendar", label: "Calendar" },
   ],
 };
 
