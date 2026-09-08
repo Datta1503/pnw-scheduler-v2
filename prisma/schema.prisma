@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+enum Role {
+  admin
+  coach
+  student
+}
+
+enum ReminderKind {
+  day
+  hour
+}
+
+model User {
+  id                 Int       @id @default(autoincrement())
+  name               String
+  username           String    @unique
+  passwordHash       String
+  role               Role
+  phone              String?
+  active             Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  sportId            Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sport         Sport?             @relation(fields: [sportId], references: [id])
+  assignments   GamePosition[]
+  availability  Availability[]
+  notifications Notification[]
+  pushSubs      PushSubscription[]
+
+  @@index([role, active])
+  @@index([sportId])
+}
+
+model Sport {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  color  String  @default("slate")
+  active Boolean @default(true)
+
+  coaches User[]
+  games   Game[]
+}
+
+model Position {
+  id                  Int     @id @default(autoincrement())
+  name                String  @unique
+  reportOffsetMinutes Int     @default(60)
+  active              Boolean @default(true)
+
+  gamePositions GamePosition[]
+}
+
+model Location {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  active Boolean @default(true)
+
+  games Game[]
+}
+
+model StaffRole {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  active Boolean @default(true)
+
+  members   StaffMember[]
+  gameStaff GameStaff[]
+}
+
+model StaffMember {
+  id          Int     @id @default(autoincrement())
+  name        String
+  phone       String?
+  staffRoleId Int
+  active      Boolean @default(true)
+
+  staffRole   StaffRole   @relation(fields: [staffRoleId], references: [id])
+  assignments GameStaff[]
+
+  @@index([staffRoleId, active])
+}
+
+model Game {
+  id             Int      @id @default(autoincrement())
+  opponent       String
+  startsAt       DateTime @db.Timestamptz(3)
+  isHome         Boolean  @default(true)
+  sportId        Int
+  locationId     Int?
+  venueText      String?
+  needsPositions Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  sport        Sport          @relation(fields: [sportId], references: [id])
+  location     Location?      @relation(fields: [locationId], references: [id])
+  positions    GamePosition[]
+  staff        GameStaff[]
+  availability Availability[]
+  reminders    ReminderLog[]
+
+  @@index([startsAt])
+  @@index([sportId, startsAt])
+}
+
+model GamePosition {
+  id                Int  @id @default(autoincrement())
+  gameId            Int
+  positionId        Int
+  slotIndex         Int  @default(0)
+  assignedStudentId Int?
+
+  game            Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  position        Position @relation(fields: [positionId], references: [id])
+  assignedStudent User?    @relation(fields: [assignedStudentId], references: [id])
+
+  @@unique([gameId, positionId, slotIndex])
+  @@index([assignedStudentId])
+}
+
+model GameStaff {
+  id               Int  @id @default(autoincrement())
+  gameId           Int
+  staffRoleId      Int
+  slotIndex        Int  @default(0)
+  assignedMemberId Int?
+
+  game           Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  staffRole      StaffRole    @relation(fields: [staffRoleId], references: [id])
+  assignedMember StaffMember? @relation(fields: [assignedMemberId], references: [id])
+
+  @@unique([gameId, staffRoleId, slotIndex])
+  @@index([assignedMemberId])
+}
+
+model Availability {
+  id        Int     @id @default(autoincrement())
+  gameId    Int
+  userId    Int
+  available Boolean
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId])
+  @@index([userId])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  body      String
+  url       String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model PushSubscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ReminderLog {
+  id     Int          @id @default(autoincrement())
+  gameId Int
+  userId Int
+  kind   ReminderKind
+  sentAt DateTime     @default(now())
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, userId, kind])
+}
