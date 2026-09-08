@@ -75,6 +75,14 @@ export default function StudentGames() {
     setDraft(game.chosenPositionIds || []);
   }
 
+  async function withdraw(game) {
+    const sure = window.confirm(
+      "Withdraw from this game? The office will give your position to someone else."
+    );
+    if (!sure) return;
+    await save(game, false);
+  }
+
   function togglePosition(id) {
     setDraft(function (current) {
       if (current.includes(id)) {
@@ -106,7 +114,12 @@ export default function StudentGames() {
       setOpenId(null);
       setDraft([]);
       await load();
-      flash(available ? "Saved" : "Marked as can't work");
+
+      if (data.withdrewFrom) {
+        flash("You are no longer working " + data.withdrewFrom);
+      } else {
+        flash(available ? "Saved" : "Marked as can't work");
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -206,16 +219,35 @@ export default function StudentGames() {
                   {game.venue ? " · " + game.venue : ""}
                 </p>
 
-                {assigned ? (
+                {assigned && !open ? (
                   <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5">
                     <p className="text-sm font-semibold text-green-900">
                       You are working this game
                     </p>
                     <p className="mt-0.5 text-sm text-green-800">
                       {assignedName}
-                      {". "}
-                      Contact the athletics office if you cannot make it.
                     </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={function () {
+                          openPicker(game);
+                        }}
+                        className="rounded-lg border border-green-300 bg-white px-3 py-1.5 text-sm font-medium text-green-900 transition hover:bg-green-100"
+                      >
+                        Change positions
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={function () {
+                          withdraw(game);
+                        }}
+                        className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-40"
+                      >
+                        Withdraw
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-3">
@@ -327,6 +359,13 @@ export default function StudentGames() {
                             );
                           })}
                         </div>
+
+                        <p className="mt-3 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs leading-relaxed text-neutral-600">
+                          Signing up does not guarantee you a position. The
+                          office assigns based on how many people are needed. If
+                          you are not assigned this time, look out for future
+                          games.
+                        </p>
 
                         <button
                           type="button"

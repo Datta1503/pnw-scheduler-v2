@@ -9,28 +9,42 @@ export async function POST(request) {
     const body = await request.json();
 
     const gameId = Number(body?.gameId);
+    const available = body?.available;
+    const positionIds = Array.isArray(body?.positionIds)
+      ? body.positionIds.map(Number)
+      : [];
 
     const assigned = await prisma.gamePosition.findFirst({
       where: { gameId: gameId, assignedStudentId: user.id },
-      include: { position: true },
+      include: { position: true, game: true },
     });
 
+    let withdrewFrom = null;
+
     if (assigned) {
-      throw new Error(
-        "You are already assigned to " +
-          assigned.position.name +
-          " for this game. Ask the athletics office to change it."
-      );
+      const stillWants =
+        available === true && positionIds.includes(assigned.positionId);
+
+      if (!stillWants) {
+        await prisma.gamePosition.update({
+          where: { id: assigned.id },
+          data: { assignedStudentId: null },
+        });
+        withdrewFrom = assigned.position.name;
+      }
     }
 
     const record = await setAvailability(
       gameId,
       user.id,
-      body?.available,
-      body?.positionIds
+      available,
+      positionIds
     );
 
-    return NextResponse.json({ availability: record });
+    return NextResponse.json({
+      availability: record,
+      withdrewFrom: withdrewFrom,
+    });
   } catch (error) {
     return NextResponse.json(
       { error: error.message },
