@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { venueLabel } from "@/lib/games";
 import { filterAndPage, countByTab } from "@/lib/game-views";
 import { formatTime, formatDate, computeReportTime } from "@/lib/report-time";
+import { getCrewMap } from "@/lib/crew";
 
 export async function GET(request) {
   try {
@@ -29,6 +30,13 @@ export async function GET(request) {
       search: params.get("search") || "",
       page: Number(params.get("page")) || 1,
     });
+
+    const crewMap = await getCrewMap(
+      result.games.map(function (game) {
+        return game.id;
+      }),
+      user.id
+    );
 
     const shaped = result.games.map(function (game) {
       const seen = new Map();
@@ -71,6 +79,9 @@ export async function GET(request) {
             })
           : [],
         assignedPositionId: assignedSlot ? assignedSlot.positionId : null,
+        crew: (crewMap.get(game.id) || []).filter(function (member) {
+          return !member.isYou;
+        }),
       };
     });
 

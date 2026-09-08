@@ -3,6 +3,7 @@ import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { venueLabel } from "@/lib/games";
 import { tabFor, countByTab } from "@/lib/game-views";
+import { getCrewMap } from "@/lib/crew";
 import {
   computeReportTime,
   formatTime,
@@ -22,6 +23,13 @@ export async function GET() {
       },
     });
 
+    const crewMap = await getCrewMap(
+      slots.map(function (slot) {
+        return slot.gameId;
+      }),
+      user.id
+    );
+
     const now = new Date();
 
     const shifts = slots.map(function (slot) {
@@ -30,6 +38,10 @@ export async function GET() {
         game.startsAt,
         slot.position.reportOffsetMinutes
       );
+
+      const crew = (crewMap.get(game.id) || []).filter(function (member) {
+        return !member.isYou;
+      });
 
       return {
         id: slot.id,
@@ -47,6 +59,7 @@ export async function GET() {
         reportDate: formatDate(report),
         offsetLabel: describeOffset(slot.position.reportOffsetMinutes),
         tab: tabFor(game, now),
+        crew: crew,
       };
     });
 

@@ -107,7 +107,7 @@ export async function createGame(input, options) {
   const positionSlots = normalizeSlots(input && input.positions);
   const staffSlots = normalizeSlots(input && input.staffRoles);
 
-  if (positionSlots.length === 0) {
+  if (positionSlots.length === 0 && !settings.allowNoPositions) {
     throw new Error("Choose at least one position");
   }
 

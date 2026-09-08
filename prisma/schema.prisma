@@ -207,3 +207,16 @@ model ReminderLog {
 
   @@unique([gameId, userId, kind])
 }
+
+model Contact {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  label     String?
+  note      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, name])
+}

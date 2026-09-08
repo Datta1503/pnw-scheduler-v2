@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { pillClass } from "@/lib/sport-colors";
+import CrewList from "@/components/CrewList";
 
 const TAB_LABELS = [
   { key: "upcoming", label: "Upcoming" },
@@ -118,6 +119,13 @@ export default function AssignedList() {
             <dd className="text-neutral-800">{shift.venue || "TBD"}</dd>
           </div>
         </dl>
+
+        <div className="mt-4 border-t border-neutral-200 pt-3">
+          <p className="mb-2 text-sm font-medium text-neutral-700">
+            Who else is working
+          </p>
+          <CrewList crew={shift.crew} />
+        </div>
       </div>
     );
   }

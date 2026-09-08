@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { pillClass } from "@/lib/sport-colors";
+import CrewList from "@/components/CrewList";
 
 const TAB_LABELS = [
   { key: "upcoming", label: "Upcoming" },
@@ -247,6 +248,13 @@ export default function StudentGames() {
                       >
                         Withdraw
                       </button>
+                    </div>
+
+                    <div className="mt-3 border-t border-green-200 pt-3">
+                      <p className="mb-2 text-sm font-medium text-green-900">
+                        Who else is working
+                      </p>
+                      <CrewList crew={game.crew} />
                     </div>
                   </div>
                 ) : (

@@ -30,8 +30,11 @@ function keyFor(year, month, day) {
   );
 }
 
+import Link from "next/link";
+
 export default function MonthCalendar(props) {
   const games = props.games || [];
+  const linkBase = props.linkBase || null;
 
   const today = new Date();
   const [cursor, setCursor] = useState({
@@ -256,6 +259,14 @@ export default function MonthCalendar(props) {
                     <span className="text-sm text-neutral-500">
                       · {game.venue}
                     </span>
+                  ) : null}
+                  {linkBase ? (
+                    <Link
+                      href={linkBase + game.id}
+                      className="text-sm font-medium text-neutral-600 underline underline-offset-2 transition hover:text-neutral-900"
+                    >
+                      Staffing
+                    </Link>
                   ) : null}
                 </li>
               );

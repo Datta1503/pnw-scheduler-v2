@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { pillClass } from "@/lib/sport-colors";
+import PositionEditor from "./PositionEditor";
 
 export default function StaffingBoard(props) {
   const gameId = props.gameId;
@@ -276,6 +277,8 @@ export default function StaffingBoard(props) {
             No students have responded to this game yet.
           </p>
         ) : null}
+
+        <PositionEditor gameId={gameId} onChanged={load} />
       </section>
 
       {data.staff.length > 0 ? (
