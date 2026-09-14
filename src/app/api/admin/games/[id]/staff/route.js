@@ -1,6 +1,20 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { listActiveStaffRoles } from "@/lib/staff-roles";
+import {
+  addStaffSlots,
+  removeOneStaffSlot,
+  removeAllStaffSlots,
+  summarizeGameStaff,
+} from "@/lib/game-staff-slots";
+
+function fail(error) {
+  return NextResponse.json(
+    { error: error.message },
+    { status: error.status ?? 400 }
+  );
+}
 
 export async function GET(request, { params }) {
   try {
@@ -21,26 +35,40 @@ export async function GET(request, { params }) {
       )
     );
 
-    const members = await prisma.staffMember.findMany({
-      where: { staffRoleId: { in: roleIds }, active: true },
-      orderBy: { name: "asc" },
-    });
+    const [members, catalog, summary] = await Promise.all([
+      prisma.staffMember.findMany({
+        where: { staffRoleId: { in: roleIds }, active: true },
+        orderBy: { name: "asc" },
+      }),
+      listActiveStaffRoles(),
+      summarizeGameStaff(gameId),
+    ]);
 
-    return NextResponse.json({ members: members });
+    return NextResponse.json({
+      members: members,
+      catalog: catalog,
+      summary: summary,
+    });
   } catch (error) {
-    return NextResponse.json(
-      { error: error.message },
-      { status: error.status ?? 400 }
-    );
+    return fail(error);
   }
 }
 
 export async function POST(request, { params }) {
   try {
     await requireAdmin();
-    await params;
-
+    const { id } = await params;
     const body = await request.json();
+
+    if (body?.action === "addRole") {
+      const result = await addStaffSlots(
+        id,
+        body?.staffRoleId,
+        body?.count === undefined ? 1 : body.count
+      );
+      return NextResponse.json(result, { status: 201 });
+    }
+
     const slotId = Number(body?.gameStaffId);
 
     const slot = await prisma.gameStaff.findUnique({
@@ -77,9 +105,7 @@ export async function POST(request, { params }) {
         id: { not: slotId },
       },
     });
-    if (duplicate) {
-      throw new Error(member.name + " is already on this game");
-    }
+    if (duplicate) throw new Error(member.name + " is already on this game");
 
     const updated = await prisma.gameStaff.update({
       where: { id: slotId },
@@ -88,9 +114,24 @@ export async function POST(request, { params }) {
 
     return NextResponse.json({ slot: updated });
   } catch (error) {
-    return NextResponse.json(
-      { error: error.message },
-      { status: error.status ?? 400 }
-    );
+    return fail(error);
+  }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    await requireAdmin();
+    const { id } = await params;
+
+    const staffRoleId = request.nextUrl.searchParams.get("staffRoleId");
+    const all = request.nextUrl.searchParams.get("all") === "true";
+
+    const result = all
+      ? await removeAllStaffSlots(id, staffRoleId)
+      : await removeOneStaffSlot(id, staffRoleId);
+
+    return NextResponse.json(result);
+  } catch (error) {
+    return fail(error);
   }
 }

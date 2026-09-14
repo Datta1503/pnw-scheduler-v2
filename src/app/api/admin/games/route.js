@@ -3,6 +3,7 @@ import { requireRole, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createGame, venueLabel } from "@/lib/games";
 import { filterAndPage, countByTab } from "@/lib/game-views";
+import { notifyGameAdded } from "@/lib/notify-events";
 import { formatTime, formatDate } from "@/lib/report-time";
 
 function shape(game) {
@@ -84,6 +85,8 @@ export async function POST(request) {
       positions: body?.positions,
       staffRoles: body?.staffRoles,
     });
+
+    await notifyGameAdded(game.id);
 
     return NextResponse.json({ game }, { status: 201 });
   } catch (error) {

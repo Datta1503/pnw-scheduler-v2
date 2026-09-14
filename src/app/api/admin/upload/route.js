@@ -5,6 +5,7 @@ import { listActiveSports } from "@/lib/sports";
 import { listActiveLocations } from "@/lib/locations";
 import { parseGameRows, HEADERS } from "@/lib/parse-games";
 import { createGamesFromParsed } from "@/lib/import-games";
+import { notifyScheduleUploaded } from "@/lib/notify-events";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = 500;
@@ -129,6 +130,10 @@ export async function PUT(request) {
       skipExisting: body?.skipExisting !== false,
       restrictToSportId: user.role === "coach" ? user.sportId : null,
     });
+
+    if (result.gameIds.length > 0) {
+      await notifyScheduleUploaded(result.gameIds);
+    }
 
     return NextResponse.json(result);
   } catch (error) {

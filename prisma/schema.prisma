@@ -99,6 +99,7 @@ model Game {
   locationId     Int?
   venueText      String?
   needsPositions Boolean  @default(false)
+  staffingCompleteAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

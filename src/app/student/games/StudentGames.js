@@ -220,7 +220,17 @@ export default function StudentGames() {
                   {game.venue ? " · " + game.venue : ""}
                 </p>
 
-                {assigned && !open ? (
+                {game.past ? (
+                  <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+                    <p className="text-sm text-neutral-600">
+                      {assigned
+                        ? "You worked this game as " + assignedName + "."
+                        : game.responded && game.available
+                          ? "You signed up but this game has passed."
+                          : "This game has passed."}
+                    </p>
+                  </div>
+                ) : assigned && !open ? (
                   <div className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5">
                     <p className="text-sm font-semibold text-green-900">
                       You are working this game
@@ -312,11 +322,11 @@ export default function StudentGames() {
 
                     {open ? (
                       <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                        <p className="text-sm font-medium text-neutral-700">
+                        <p className="text-base font-semibold text-neutral-900">
                           Which positions can you work?
                         </p>
-                        <p className="mt-0.5 text-xs text-neutral-500">
-                          Pick as many as you like. Report times shown.
+                        <p className="mt-1 text-sm font-semibold text-neutral-700">
+                          Pick as many as you would like. Report times shown.
                         </p>
 
                         <div className="mt-3 space-y-2">
@@ -342,13 +352,12 @@ export default function StudentGames() {
                                   </span>
                                   <span
                                     className={
-                                      "block text-xs " +
-                                      (picked
-                                        ? "text-white/70"
-                                        : "text-neutral-500")
+                                      "block text-xs font-semibold " +
+                                      (picked ? "text-red-300" : "text-red-600")
                                     }
                                   >
-                                    report {position.reportTime}
+                                    Report time for the event is:{" "}
+                                    {position.reportTime}
                                     {position.slots > 1
                                       ? " · " + position.slots + " needed"
                                       : ""}

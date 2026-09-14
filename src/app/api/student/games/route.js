@@ -38,6 +38,8 @@ export async function GET(request) {
       user.id
     );
 
+    const now = Date.now();
+
     const shaped = result.games.map(function (game) {
       const seen = new Map();
       for (const slot of game.positions) {
@@ -79,6 +81,7 @@ export async function GET(request) {
             })
           : [],
         assignedPositionId: assignedSlot ? assignedSlot.positionId : null,
+        past: new Date(game.startsAt).getTime() < now,
         crew: (crewMap.get(game.id) || []).filter(function (member) {
           return !member.isYou;
         }),

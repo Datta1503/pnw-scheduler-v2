@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getGameStaffing, assignStudent } from "@/lib/assignments";
+import { prisma } from "@/lib/db";
+import { notifyAssigned, notifyUnassigned } from "@/lib/notify-events";
 
 export async function GET(request, { params }) {
   try {
@@ -27,10 +29,29 @@ export async function POST(request, { params }) {
     await params;
 
     const body = await request.json();
+    const slotId = Number(body?.gamePositionId);
+
+    const before = await prisma.gamePosition.findUnique({
+      where: { id: slotId },
+      select: { assignedStudentId: true },
+    });
+
+    const previousStudentId = before ? before.assignedStudentId : null;
+
     const result = await assignStudent(
       body?.gamePositionId,
       body?.studentId === null || body?.studentId === "" ? null : body?.studentId
     );
+
+    const nowAssigned = result.slot.assignedStudentId;
+
+    if (previousStudentId && previousStudentId !== nowAssigned) {
+      await notifyUnassigned(slotId, previousStudentId);
+    }
+
+    if (nowAssigned && nowAssigned !== previousStudentId) {
+      await notifyAssigned(slotId);
+    }
 
     return NextResponse.json({
       slot: {

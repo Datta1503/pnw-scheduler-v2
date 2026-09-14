@@ -3,17 +3,23 @@
 import { useState, useEffect, useCallback } from "react";
 import { pillClass } from "@/lib/sport-colors";
 import PositionEditor from "./PositionEditor";
+import StaffEditor from "./StaffEditor";
+import Link from "next/link";
 
 export default function StaffingBoard(props) {
   const gameId = props.gameId;
 
   const [data, setData] = useState(null);
   const [members, setMembers] = useState([]);
+  const [staffCatalog, setStaffCatalog] = useState([]);
+  const [staffSummary, setStaffSummary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [warnings, setWarnings] = useState([]);
   const [savedId, setSavedId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [completing, setCompleting] = useState(false);
+  const [completeNote, setCompleteNote] = useState("");
 
   const load = useCallback(
     async function () {
@@ -32,6 +38,8 @@ export default function StaffingBoard(props) {
 
         setData(staffing);
         setMembers(membersRes.ok ? memberData.members : []);
+        setStaffCatalog(membersRes.ok ? memberData.catalog : []);
+        setStaffSummary(membersRes.ok ? memberData.summary : []);
         setError("");
       } catch (err) {
         setError(err.message);
@@ -116,6 +124,39 @@ export default function StaffingBoard(props) {
     }
   }
 
+  async function markComplete() {
+    const sure = window.confirm(
+      "Mark staffing complete? Everyone who signed up but was not selected will be told."
+    );
+    if (!sure) return;
+
+    setCompleting(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        "/api/admin/games/" + gameId + "/complete",
+        { method: "POST" }
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not complete");
+
+      setCompleteNote(
+        result.notified > 0
+          ? result.notified +
+              " student" +
+              (result.notified === 1 ? "" : "s") +
+              " told they were not selected"
+          : "Staffing marked complete"
+      );
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCompleting(false);
+    }
+  }
+
   if (loading) {
     return <p className="text-sm text-neutral-500">Loading…</p>;
   }
@@ -163,6 +204,13 @@ export default function StaffingBoard(props) {
         {game.date} · {game.time}
         {game.venue ? " · " + game.venue : ""}
       </p>
+
+      <Link
+        href={"/admin/games/" + gameId + "/edit"}
+        className="mt-3 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+      >
+        Edit game details
+      </Link>
 
       <div className="mt-4 flex flex-wrap gap-3 text-sm">
         <span
@@ -279,10 +327,40 @@ export default function StaffingBoard(props) {
         ) : null}
 
         <PositionEditor gameId={gameId} onChanged={load} />
+
+        {game.staffingCompleteAt ? (
+          <p className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800">
+            Staffing was marked complete. Students who signed up but were not
+            selected have been told.
+          </p>
+        ) : (
+          <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+            <p className="text-sm text-neutral-700">
+              Finished assigning this game?
+            </p>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              Everyone who signed up but was not selected will be told to look
+              out for future games.
+            </p>
+            <button
+              type="button"
+              disabled={completing}
+              onClick={markComplete}
+              className="mt-3 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-700 disabled:opacity-40"
+            >
+              {completing ? "Sending…" : "Mark staffing complete"}
+            </button>
+          </div>
+        )}
+
+        {completeNote ? (
+          <p className="mt-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+            {completeNote}
+          </p>
+        ) : null}
       </section>
 
-      {data.staff.length > 0 ? (
-        <section className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
+      <section className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6">
           <h2 className="font-semibold text-neutral-900">Game-day staff</h2>
 
           <ul className="mt-4 divide-y divide-neutral-200">
@@ -343,8 +421,14 @@ export default function StaffingBoard(props) {
               );
             })}
           </ul>
+
+          <StaffEditor
+            gameId={gameId}
+            catalog={staffCatalog}
+            summary={staffSummary}
+            onChanged={load}
+          />
         </section>
-      ) : null}
     </div>
   );
 }

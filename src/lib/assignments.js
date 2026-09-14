@@ -253,6 +253,7 @@ export async function getGameStaffing(gameId) {
       venue: venueLabel(game),
       sport: game.sport ? game.sport.name : "",
       color: game.sport ? game.sport.color : "slate",
+      staffingCompleteAt: game.staffingCompleteAt,
     },
     positions: positionSlots,
     staff: staffSlots,

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { setAvailability } from "@/lib/availability";
+import { notifyWithdrawal } from "@/lib/notify-events";
 import { venueLabel } from "@/lib/games";
 import { tabFor, countByTab } from "@/lib/game-views";
 import { formatTime, formatDate } from "@/lib/report-time";
@@ -82,6 +83,17 @@ export async function POST(request) {
       ? body.positionIds.map(Number)
       : [];
 
+    const game = await prisma.game.findUnique({
+      where: { id: gameId },
+      select: { startsAt: true },
+    });
+
+    if (!game) throw new Error("Game not found");
+
+    if (new Date(game.startsAt).getTime() < Date.now()) {
+      throw new Error("That game has already started");
+    }
+
     const assigned = await prisma.gamePosition.findFirst({
       where: { gameId: gameId, assignedStudentId: user.id },
       include: { position: true },
@@ -108,6 +120,10 @@ export async function POST(request) {
       available,
       positionIds
     );
+
+    if (withdrewFrom) {
+      await notifyWithdrawal(gameId, user.id, withdrewFrom);
+    }
 
     return NextResponse.json({
       availability: record,
